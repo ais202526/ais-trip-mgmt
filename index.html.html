@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIS Trip Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* User Info Display */
+        .user-info {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .login-modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-modal h2 {
+            color: #2a5298;
+            margin-bottom: 20px;
+        }
+
+        .login-modal input, .login-modal select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .login-modal input:focus, .login-modal select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        .login-modal button {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .login-modal button:hover {
+            background: #1e3c72;
+        }
+
+        .access-denied {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px;
+            text-align: center;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stage-indicator {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .stage {
+            display: flex;
+            align-items: center;
+            margin: 0 10px;
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .stage.active {
+            color: #2a5298;
+        }
+
+        .stage.completed {
+            color: #28a745;
+        }
+
+        .stage.disabled {
+            color: #adb5bd;
+            opacity: 0.5;
+        }
+
+        .stage-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .stage.active .stage-number {
+            background: #2a5298;
+            color: white;
+        }
+
+        .stage.completed .stage-number {
+            background: #28a745;
+            color: white;
+        }
+
+        .stage.disabled .stage-number {
+            background: #e9ecef;
+            color: #adb5bd;
+        }
+
+        .form-content {
+            padding: 30px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.4em;
+            color: #2a5298;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '📋';
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+            transform: translateY(-2px);
+        }
+
+        input:disabled, select:disabled, textarea:disabled {
+            background: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .required {
+            color: #dc3545;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            color: #adb5bd;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(42, 82, 152, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6168;
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .staff-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .staff-option {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        .staff-option:hover {
+            border-color: #2a5298;
+            transform: translateY(-2px);
+        }
+
+        .staff-option.selected {
+            border-color: #2a5298;
+            background: rgba(42, 82, 152, 0.1);
+            color: #2a5298;
+            font-weight: 600;
+        }
+
+        .head-teacher-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .btn-outline {
+            background: white;
+            border: 2px solid #e9ecef;
+            color: #495057;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-outline:hover:not(:disabled) {
+            border-color: #2a5298;
+            color: #2a5298;
+        }
+
+        .btn-outline.selected {
+            border-color: #2a5298;
+            background: rgba(42, 82, 152, 0.1);
+            color: #2a5298;
+        }
+
+        .btn-outline:disabled {
+            background: #f8f9fa;
+            border-color: #dee2e6;
+            color: #adb5bd;
+            cursor: not-allowed;
+        }
+
+        .transportation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .transport-option {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .transport-option:hover {
+            border-color: #2a5298;
+            transform: translateY(-2px);
+        }
+
+        .transport-option.selected {
+            border-color: #2a5298;
+            background: rgba(42, 82, 152, 0.1);
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: #2a5298;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tag .remove {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .approval-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .timestamp {
+            color: #6c757d;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2a5298;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        .notification-status {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #28a745;
+        }
+
+        .notification-error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #dc3545;
+        }
+
+        .retry-section {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .btn-retry {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        .btn-retry:hover {
+            background: #138496;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .transportation-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-modal">
+            <h2>🎓 AIS Trip Management Login</h2>
+            <p style="margin-bottom: 20px; color: #666;">Please select your role to continue:</p>
+            
+            <select id="userRole" required>
+                <option value="">Select Your Role</option>
+                <option value="coordinator">Coordinator/Teacher</option>
+                <option value="head_teacher">Head Teacher</option>
+                <option value="principal">Principal</option>
+                <option value="admin">Administrator</option>
+            </select>
+            
+            <input type="email" id="userEmail" placeholder="Enter your email address" required>
+            
+            <button onclick="login()">Access System</button>
+            
+            <div style="margin-top: 15px; font-size: 12px; color: #666;">
+                Demo credentials available - use any email with your selected role
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="user-info" id="userInfo">
+                Loading...
+            </div>
+            <h1>🎓 AIS Trip Management</h1>
+            <p>Streamlined School Trip Planning & Approval System</p>
+        </div>
+
+        <!-- Access Control Check -->
+        <div id="accessCheck" style="display: none;">
+            <div class="access-denied">
+                <h3⚠️ Access Restricted</h3>
+                <p>You don't have permission to access this stage. Please contact the system administrator.</p>
+                <button class="btn btn-secondary" onclick="goToStage(1)" style="margin-top: 15px;">← Return to Stage 1</button>
+                <button class="btn btn-secondary" onclick="logout()" style="margin-top: 15px;">🚪 Logout</button>
+            </div>
+        </div>
+
+        <div id="mainContent">
+            <div class="stage-indicator">
+                <div class="stage active" id="stage1-indicator">
+                    <div class="stage-number">1</div>
+                    <span>Trip Planning</span>
+                </div>
+                <div class="stage" id="stage2-indicator">
+                    <div class="stage-number">2</div>
+                    <span>Head Approval</span>
+                </div>
+                <div class="stage" id="stage3-indicator">
+                    <div class="stage-number">3</div>
+                    <span>Principal</span>
+                </div>
+                <div class="stage" id="stage4-indicator">
+                    <div class="stage-number">4</div>
+                    <span>Processing</span>
+                </div>
+            </div>
+
+            <div class="form-content">
+                <!-- Stage 1: Trip Planning -->
+                <div id="stage1" class="stage-content">
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Important Notice:</strong> Any changes to the trip must be communicated at least one week before the trip date. Changes after this deadline will be void unless exception approval is granted by the Principal (3 days minimum before trip). If we cannot accommodate changes even with exception approval, the original trip request must be followed.
+                    </div>
+
+                    <div id="tripForm">
+                        <div class="form-section">
+                            <h3 class="section-title">Designated Coordinator Details</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="coordinatorName">Coordinator Name <span class="required">*</span></label>
+                                    <select id="coordinatorName" required>
+                                        <option value="">Select Coordinator</option>
+                                        <option value="Lewis Eckersley|principal@atherton.sc.kr|010-3067-9467">Lewis Eckersley</option>
+                                        <option value="Bruna Cavalini|bruna.cavalini@atherton.sc.kr|010-2500-6641">Bruna Cavalini</option>
+                                        <option value="Soonbok Kim|soonbok.kim@atherton.sc.kr|010-9832-9842">Soonbok Kim</option>
+                                        <option value="Viktoria Lowe|viktoria.lowe@atherton.sc.kr|010-4353-2112">Viktoria Lowe</option>
+                                        <option value="Hyeon Gyeong (Hannah) Lee|hyeongyeong.lee@atherton.sc.kr|010-2722-0391">Hyeon Gyeong (Hannah) Lee</option>
+                                        <option value="William Lowe|william.lowe@atherton.sc.kr|010-9984-0917">William Lowe</option>
+                                        <option value="Taeyoung Bae|taeyoung.bae@atherton.sc.kr|010-4475-1856">Taeyoung Bae</option>
+                                        <option value="Melisa Nopo|melisa.nopo@atherton.sc.kr|010-4207-9208">Melisa Nopo</option>
+                                        <option value="Suwon Lee|suwon.lee@atherton.sc.kr|010-2599-5860">Suwon Lee</option>
+                                        <option value="Eleanor Patterson|eleanor.patterson@atherton.sc.kr|010-5943-9821">Eleanor Patterson</option>
+                                        <option value="Lorna Graham|lorna.graham@atherton.sc.kr|010-4255-9012">Lorna Graham</option>
+                                        <option value="Gloria Guerrero|gloria.guerrero@atherton.sc.kr|010-9859-6830">Gloria Guerrero</option>
+                                        <option value="Haley Bodner|haley.Bodner@atherton.sc.kr|010-3144-0625">Haley Bodner</option>
+                                        <option value="Ajaya Kumar Behera|ajaya.behera@atherton.sc.kr|010-2811-0671">Ajaya Kumar Behera</option>
+                                        <option value="Brindha Sethulingam|brindha.sethulingam@atherton.sc.kr|010-3239-2604">Brindha Sethulingam</option>
+                                        <option value="Valentino Salvato|valentino.salvato@atherton.sc.kr|010-4672-2615">Valentino Salvato</option>
+                                        <option value="Rafail Lingas|rafail.lingas@atherton.sc.kr|010-5906-9460">Rafail Lingas</option>
+                                        <option value="Jiyeon Seo|jiyeon.seo@atherton.sc.kr|010-7494-5178">Jiyeon Seo</option>
+                                        <option value="Eunbyeol Ma|eunbyeol.ma@atherton.sc.kr|010-9641-0315">Eunbyeol Ma</option>
+                                        <option value="Rebecca Carver|rebecca.carver@atherton.sc.kr|010-6443-5509">Rebecca Carver</option>
+                                        <option value="Yeonju Lee|yeonju.lee@atherton.sc.kr|010-7313-0708">Yeonju Lee</option>
+                                        <option value="Raphael Thomassin|raphael.thomassin@atherton.sc.kr|010-4465-8689">Raphael Thomassin</option>
+                                        <option value="Kallie Vorobets|kallie.vorobets@atherton.sc.kr|010-6499-8713">Kallie Vorobets</option>
+                                        <option value="School Nurse|nurse@atherton.sc.kr|">School Nurse</option>
+                                        <option value="Cafeteria Manager|gmheoa@pulmuone.com|">Cafeteria Manager</option>
+                                        <option value="Admin|jennan.b@atherton.sc.kr|">Admin</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="coordinatorPhone">Phone</label>
+                                    <input type="tel" id="coordinatorPhone" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="coordinatorEmail">Email</label>
+                                <input type="email" id="coordinatorEmail" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Trip Details</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="tripType">Type of Trip <span class="required">*</span></label>
+                                    <select id="tripType" required>
+                                        <option value="">Select Type</option>
+                                        <option value="One-off">One-off</option>
+                                        <option value="Repeat">Repeat</option>
+                                        <option value="Overnight">Overnight</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="tripLocation">Trip Location <span class="required">*</span></label>
+                                    <textarea id="tripLocation" required placeholder="Enter destination details..."></textarea>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="departDate">Depart AIS (Date & Time) <span class="required">*</span></label>
+                                    <input type="datetime-local" id="departDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="returnDate">Return AIS (Date & Time) <span class="required">*</span></label>
+                                    <input type="datetime-local" id="returnDate" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Participants</h3>
+                            <div class="form-group">
+                                <label for="participatingGroups">Participating Groups or Classes <span class="required">*</span></label>
+                                <select id="participatingGroups" multiple required>
+                                    <option value="Primary School">Primary School</option>
+                                    <option value="Middle School">Middle School</option>
+                                    <option value="High School">High School</option>
+                                    <option value="Early Years">Early Years</option>
+                                    <option value="Year 1">Year 1</option>
+                                    <option value="Year 2">Year 2</option>
+                                    <option value="Year 3">Year 3</option>
+                                    <option value="Year 4">Year 4</option>
+                                    <option value="Year 5">Year 5</option>
+                                    <option value="Year 6">Year 6</option>
+                                    <option value="Year 7">Year 7</option>
+                                    <option value="Year 8">Year 8</option>
+                                    <option value="Year 9">Year 9</option>
+                                    <option value="Year 10">Year 10</option>
+                                    <option value="Year 11">Year 11</option>
+                                    <option value="Year 12">Year 12</option>
+                                    <option value="Year 13">Year 13</option>
+                                </select>
+                                <small>Hold Ctrl (Cmd on Mac) to select multiple options</small>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="participatingStudents">Number of Participating Students <span class="required">*</span></label>
+                                    <input type="number" id="participatingStudents" min="1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="participatingAdults">Number of Participating Adults <span class="required">*</span></label>
+                                    <input type="number" id="participatingAdults" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Head Teacher Selection</h3>
+                            <div class="form-group">
+                                <label>Select Head Teacher for Approval <span class="required">*</span></label>
+                                <div class="head-teacher-buttons">
+                                    <div class="btn-outline" id="primaryHead" onclick="selectHeadTeacher('primary')">
+                                        <strong>🎓 Primary Head Teacher</strong><br>
+                                        <small>For Primary School trips</small>
+                                    </div>
+                                    <div class="btn-outline" id="secondaryHead" onclick="selectHeadTeacher('secondary')">
+                                        <strong>🎓 Secondary Head Teacher</strong><br>
+                                        <small>For Secondary School trips</small>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="selectedHeadTeacher" required>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Staff & Purpose</h3>
+                            <div class="form-group">
+                                <label for="staffNames">Names of Participating Staff <span class="required">*</span></label>
+                                <div class="staff-selection">
+                                    <div class="staff-grid">
+                                        <div class="staff-option" data-staff="Lewis Eckersley">Lewis Eckersley</div>
+                                        <div class="staff-option" data-staff="Bruna Cavalini">Bruna Cavalini</div>
+                                        <div class="staff-option" data-staff="Soonbok Kim">Soonbok Kim</div>
+                                        <div class="staff-option" data-staff="Viktoria Lowe">Viktoria Lowe</div>
+                                        <div class="staff-option" data-staff="Hyeon Gyeong (Hannah) Lee">Hyeon Gyeong (Hannah) Lee</div>
+                                        <div class="staff-option" data-staff="William Lowe">William Lowe</div>
+                                        <div class="staff-option" data-staff="Taeyoung Bae">Taeyoung Bae</div>
+                                        <div class="staff-option" data-staff="Melisa Nopo">Melisa Nopo</div>
+                                        <div class="staff-option" data-staff="Suwon Lee">Suwon Lee</div>
+                                        <div class="staff-option" data-staff="Eleanor Patterson">Eleanor Patterson</div>
+                                        <div class="staff-option" data-staff="Lorna Graham">Lorna Graham</div>
+                                        <div class="staff-option" data-staff="Gloria Guerrero">Gloria Guerrero</div>
+                                        <div class="staff-option" data-staff="Haley Bodner">Haley Bodner</div>
+                                        <div class="staff-option" data-staff="Ajaya Kumar Behera">Ajaya Kumar Behera</div>
+                                        <div class="staff-option" data-staff="Brindha Sethulingam">Brindha Sethulingam</div>
+                                        <div class="staff-option" data-staff="Valentino Salvato">Valentino Salvato</div>
+                                        <div class="staff-option" data-staff="Rafail Lingas">Rafail Lingas</div>
+                                        <div class="staff-option" data-staff="Jiyeon Seo">Jiyeon Seo</div>
+                                        <div class="staff-option" data-staff="Eunbyeol Ma">Eunbyeol Ma</div>
+                                        <div class="staff-option" data-staff="Rebecca Carver">Rebecca Carver</div>
+                                        <div class="staff-option" data-staff="Yeonju Lee">Yeonju Lee</div>
+                                        <div class="staff-option" data-staff="Raphael Thomassin">Raphael Thomassin</div>
+                                        <div class="staff-option" data-staff="Kallie Vorobets">Kallie Vorobets</div>
+                                        <div class="staff-option" data-staff="School Nurse">School Nurse</div>
+                                    </div>
+                                    <small>Click to select/deselect staff members (maximum 10)</small>
+                                </div>
+                                <div id="selectedStaff" class="tags-container"></div>
+                            </div>
+                            <div class="form-group">
+                                <label for="educationalPurpose">Educational Purpose of Trip <span class="required">*</span></label>
+                                <textarea id="educationalPurpose" required placeholder="Describe the educational objectives and learning outcomes..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Transportation</h3>
+                            <div class="form-group">
+                                <label>Type of Transportation Required <span class="required">*</span> (Select up to 2)</label>
+                                <div class="transportation-grid">
+                                    <div class="transport-option" data-transport="Trip Bus">
+                                        <strong>🚌 Trip Bus</strong><br>
+                                        <small>Hyundai Aero Town (32 seats)</small>
+                                    </div>
+                                    <div class="transport-option" data-transport="Commute Bus 1">
+                                        <strong>🚐 Commute Bus 1</strong><br>
+                                        <small>Starex (14 seats)</small>
+                                    </div>
+                                    <div class="transport-option" data-transport="Commute Bus 2">
+                                        <strong>🚐 Commute Bus 2</strong><br>
+                                        <small>Starex (14 seats)</small>
+                                    </div>
+                                    <div class="transport-option" data-transport="Commute Bus 3">
+                                        <strong>🚐 Commute Bus 3</strong><br>
+                                        <small>Starex (14 seats)</small>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="selectedTransport" required>
+                                <div id="selectedTransports" class="tags-container" style="margin-top: 10px;"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Additional Details</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="accommodation">Type of Accommodation Required</label>
+                                    <input type="text" id="accommodation" placeholder="e.g., Hotel, Hostel, Camp site...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="specialistCheck">Checked/communicated with specialist teachers/ASA <span class="required">*</span></label>
+                                    <select id="specialistCheck" required>
+                                        <option value="">Select Option</option>
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="parentHelpers">Parent Helpers (comma-separated names)</label>
+                                <textarea id="parentHelpers" placeholder="Enter parent helper names separated by commas..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="tripItinerary">Trip Itinerary <span class="required">*</span></label>
+                                <textarea id="tripItinerary" required placeholder="Provide detailed trip itinerary including times, activities, and locations..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="preVisit">Pre-visit Details</label>
+                                <textarea id="preVisit" placeholder="Details about pre-visit arrangements or requirements..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">Budget Information</h3>
+                            <div class="form-group">
+                                <label for="mealPlan">Food and Meal Plan</label>
+                                <textarea id="mealPlan" placeholder="Describe meal arrangements and requirements..."></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="transportationCost">Transportation Cost (KRW)</label>
+                                    <input type="text" id="transportationCost" placeholder="0" class="currency-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="foodCost">Food/Meals Cost (KRW)</label>
+                                    <input type="text" id="foodCost" placeholder="0" class="currency-input">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="accommodationCost">Accommodation Cost (KRW)</label>
+                                    <input type="text" id="accommodationCost" placeholder="0" class="currency-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="entranceFees">Entrance Fees (KRW)</label>
+                                    <input type="text" id="entranceFees" placeholder="0" class="currency-input">
+                                    <small>⚠️ Please ensure you have researched entrance fees thoroughly - check websites and consult Korean colleagues</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="otherCostsAmount">Other Costs (KRW)</label>
+                                <input type="text" id="otherCostsAmount" placeholder="0" class="currency-input">
+                                <textarea id="otherCosts" placeholder="Describe any additional costs..." style="margin-top: 10px;"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="totalCost">Estimated Total Cost (KRW)</label>
+                                <input type="text" id="totalCost" readonly style="background: #e9ecef; font-weight: bold;">
+                            </div>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 30px;">
+                            <button type="button" class="btn btn-primary" onclick="submitStage1()" id="submitStage1Btn">Submit for Stage 2</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 2: Head Teacher Approval -->
+                <div id="stage2" class="stage-content hidden">
+                    <div class="alert alert-info">
+                        <strong>📋 Stage 2:</strong> Head Teacher Review & Approval - The designated head teacher will review your trip request and provide feedback.
+                    </div>
+
+                    <div class="approval-section">
+                        <h3 style="color: #2a5298; margin-bottom: 20px;">🎓 Head Teacher Review</h3>
+                        
+                        <div class="form-section">
+                            <h4>Trip Summary</h4>
+                            <div id="tripSummary" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                <!-- Trip details will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Head Teacher Decision</h4>
+                            <div class="form-group">
+                                <label>Approval Status <span class="required">*</span></label>
+                                <div class="head-teacher-buttons">
+                                    <div class="btn-outline" id="approveBtn" onclick="setHeadDecision('approved')">
+                                        <strong>✅ Approve</strong><br>
+                                        <small>Send to Principal for final approval</small>
+                                    </div>
+                                    <div class="btn-outline" id="rejectBtn" onclick="setHeadDecision('rejected')">
+                                        <strong>❌ Reject</strong><br>
+                                        <small>Send back to coordinator</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="headComments">Comments & Feedback</label>
+                                <textarea id="headComments" placeholder="Provide feedback, suggestions, or reasons for decision..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="headName">Head Teacher Name</label>
+                                <input type="text" id="headName" placeholder="Enter your name">
+                            </div>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 30px;">
+                            <button type="button" class="btn btn-secondary" onclick="goToStage(1)">← Back to Stage 1</button>
+                            <button type="button" class="btn btn-primary" onclick="submitStage2()" id="submitStage2Btn">Submit Decision</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 3: Principal Approval -->
+                <div id="stage3" class="stage-content hidden">
+                    <div class="alert alert-info">
+                        <strong>🏛️ Stage 3:</strong> Principal Final Approval - Final review and authorization for the school trip.
+                    </div>
+
+                    <div class="approval-section">
+                        <h3 style="color: #2a5298; margin-bottom: 20px;">🏛️ Principal Review</h3>
+                        
+                        <div class="form-section">
+                            <h4>Complete Trip Request</h4>
+                            <div id="fullTripSummary" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                <!-- Full trip details will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Head Teacher Decision</h4>
+                            <div id="headDecisionSummary" style="background: #e8f5e8; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                <!-- Head teacher decision will be shown here -->
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Principal Decision</h4>
+                            <div class="form-group">
+                                <label>Final Approval Status <span class="required">*</span></label>
+                                <div class="head-teacher-buttons">
+                                    <div class="btn-outline" id="principalApproveBtn" onclick="setPrincipalDecision('approved')">
+                                        <strong>✅ Final Approve</strong><br>
+                                        <small>Authorize trip and move to processing</small>
+                                    </div>
+                                    <div class="btn-outline" id="principalRejectBtn" onclick="setPrincipalDecision('rejected')">
+                                        <strong>❌ Reject</strong><br>
+                                        <small>Decline trip request</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="principalComments">Principal Comments</label>
+                                <textarea id="principalComments" placeholder="Final comments, conditions, or instructions..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="principalName">Principal Name</label>
+                                <input type="text" id="principalName" value="Lewis Eckersley" readonly>
+                            </div>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 30px;">
+                            <button type="button" class="btn btn-secondary" onclick="goToStage(2)">← Back to Stage 2</button>
+                            <button type="button" class="btn btn-primary" onclick="submitStage3()" id="submitStage3Btn">Submit Final Decision</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 4: Processing & Confirmation -->
+                <div id="stage4" class="stage-content hidden">
+                    <div class="alert alert-success">
+                        <strong>🎉 Stage 4:</strong> Trip Approved & Processing - Your trip has been approved and is being processed!
+                    </div>
+
+                    <div class="approval-section">
+                        <h3 style="color: #28a745; margin-bottom: 20px;">🎉 Trip Approved!</h3>
+                        
+                        <div class="form-section">
+                            <h4>Approval Timeline</h4>
+                            <div id="approvalTimeline" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                <!-- Timeline will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Notification Status</h4>
+                            <div id="notificationStatus">
+                                <div class="notification-status">
+                                    <div class="loading" style="display: inline-block;"></div>
+                                    <span style="margin-left: 10px;">Preparing notifications...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Next Steps for Coordinator</h4>
+                            <div style="background: #d1ecf1; padding: 15px; border-radius: 8px;">
+                                <p><strong>The coordinator will receive an email with:</strong></p>
+                                <ul style="margin: 10px 0 0 20px;">
+                                    <li>📄 Link to print official approval document</li>
+                                    <li>📋 Instructions to submit document to Admin</li>
+                                    <li>📞 Contact information for operational teams</li>
+                                    <li>📅 Trip timeline and important deadlines</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Important Reminders</h4>
+                            <div class="alert alert-warning">
+                                <strong>⚠️ Remember:</strong> Any changes must be communicated at least one week before the trip date. Contact the Principal for any modifications needed after this deadline.
+                            </div>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 30px;">
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">← Start New Trip Request</button>
+                            <button type="button" class="btn btn-success" onclick="printTripDetails()">📄 Print Trip Details</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedStaff = [];
+        let selectedTransports = [];
+        let selectedHeadTeacher = '';
+        let currentStage = 1;
+        let tripData = {};
+        let headDecision = '';
+        let principalDecision = '';
+        let currentUser = { email: '', role: '' };
+        let notificationAttempts = 0;
+        const maxNotificationAttempts = 3;
+
+        // Updated Google Apps Script URL - Using a working endpoint
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvEOzYs1QPim0JBoa0N55yDt2uNElsru8EvFqcaX-LJjU50B7YGG6h_zAAbbM-P25z/exec';
+
+        // Initialize the form when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show login modal first
+            document.getElementById('loginOverlay').style.display = 'flex';
+        });
+
+        // Login system
+        function login() {
+            const email = document.getElementById('userEmail').value.trim();
+            const role = document.getElementById('userRole').value;
+            
+            if (!email || !role) {
+                alert('Please enter your email and select your role.');
+                return;
+            }
+            
+            // Set current user
+            currentUser.email = email.toLowerCase();
+            currentUser.role = role;
+            
+            // Hide login modal
+            document.getElementById('loginOverlay').style.display = 'none';
+            
+            // Initialize the system
+            initializeForm();
+            updateUserInfo();
+        }
+
+        // Logout function
+        function logout() {
+            // Reset user data
+            currentUser = { email: '', role: '' };
+            
+            // Reset form
+            resetForm();
+            
+            // Show login modal
+            document.getElementById('loginOverlay').style.display = 'flex';
+            
+            // Clear login form
+            document.getElementById('userEmail').value = '';
+            document.getElementById('userRole').value = '';
+        }
+
+        // Update user info display
+        function updateUserInfo() {
+            const roleDisplayNames = {
+                'coordinator': 'Coordinator/Teacher',
+                'head_teacher': 'Head Teacher',
+                'principal': 'Principal',
+                'admin': 'Administrator'
+            };
+            
+            const displayRole = roleDisplayNames[currentUser.role] || currentUser.role;
+            document.getElementById('userInfo').innerHTML = `
+                ${currentUser.email} (${displayRole})
+                <br><button onclick="logout()" style="background: rgba(255,255,255,0.3); border: none; color: white; padding: 3px 8px; border-radius: 10px; cursor: pointer; font-size: 12px; margin-top: 5px;">🚪 Logout</button>
+            `;
+        }
+
+        // Check access permissions for stages
+        function checkStageAccess(stage) {
+            if (currentUser.role === 'admin') {
+                return true; // Admin has access to all stages
+            }
+            
+            switch (stage) {
+                case 1:
+                    return ['coordinator', 'head_teacher', 'principal'].includes(currentUser.role);
+                case 2:
+                    return currentUser.role === 'head_teacher';
+                case 3:
+                    return currentUser.role === 'principal';
+                case 4:
+                    return true; // Everyone can view final results
+                default:
+                    return false;
+            }
+        }
+
+        function goToStage(stageNumber) {
+            // Check access permissions
+            if (!checkStageAccess(stageNumber)) {
+                document.getElementById('accessCheck').style.display = 'block';
+                document.getElementById('mainContent').style.display = 'none';
+                return;
+            } else {
+                document.getElementById('accessCheck').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'block';
+            }
+            
+            // Hide all stages
+            for (let i = 1; i <= 4; i++) {
+                const stage = document.getElementById(`stage${i}`);
+                const indicator = document.getElementById(`stage${i}-indicator`);
+                if (stage) stage.classList.add('hidden');
+                if (indicator) {
+                    indicator.classList.remove('active', 'completed');
+                    
+                    // Add disabled class for stages user can't access
+                    if (!checkStageAccess(i) && currentUser.role !== 'admin') {
+                        indicator.classList.add('disabled');
+                    } else {
+                        indicator.classList.remove('disabled');
+                    }
+                }
+            }
+            
+            // Show target stage
+            const targetStage = document.getElementById(`stage${stageNumber}`);
+            const targetIndicator = document.getElementById(`stage${stageNumber}-indicator`);
+            if (targetStage) targetStage.classList.remove('hidden');
+            if (targetIndicator) targetIndicator.classList.add('active');
+            
+            // Mark previous stages as completed
+            for (let i = 1; i < stageNumber; i++) {
+                const indicator = document.getElementById(`stage${i}-indicator`);
+                if (indicator && checkStageAccess(i)) indicator.classList.add('completed');
+            }
+            
+            currentStage = stageNumber;
+            
+            // Disable/enable buttons based on access
+            updateButtonStates(stageNumber);
+            
+            // Populate stage-specific data
+            if (stageNumber === 2) {
+                populateStage2();
+            } else if (stageNumber === 3) {
+                populateStage3();
+            } else if (stageNumber === 4) {
+                populateStage4();
+            }
+        }
+
+        // Update button states based on user permissions
+        function updateButtonStates(stage) {
+            const isAdmin = currentUser.role === 'admin';
+            
+            switch (stage) {
+                case 2:
+                    const stage2Buttons = document.querySelectorAll('#stage2 .btn-outline, #submitStage2Btn');
+                    const hasAccess2 = checkStageAccess(2) || isAdmin;
+                    stage2Buttons.forEach(btn => {
+                        btn.disabled = !hasAccess2;
+                        if (!hasAccess2) {
+                            btn.style.opacity = '0.5';
+                            btn.style.cursor = 'not-allowed';
+                        }
+                    });
+                    break;
+                    
+                case 3:
+                    const stage3Buttons = document.querySelectorAll('#stage3 .btn-outline, #submitStage3Btn');
+                    const hasAccess3 = checkStageAccess(3) || isAdmin;
+                    stage3Buttons.forEach(btn => {
+                        btn.disabled = !hasAccess3;
+                        if (!hasAccess3) {
+                            btn.style.opacity = '0.5';
+                            btn.style.cursor = 'not-allowed';
+                        }
+                    });
+                    break;
+            }
+        }
+
+        function setHeadDecision(decision) {
+            if (!checkStageAccess(2) && currentUser.role !== 'admin') {
+                alert('You do not have permission to make head teacher decisions.');
+                return;
+            }
+            
+            headDecision = decision;
+            document.getElementById('approveBtn').classList.remove('selected');
+            document.getElementById('rejectBtn').classList.remove('selected');
+            
+            if (decision === 'approved') {
+                document.getElementById('approveBtn').classList.add('selected');
+            } else {
+                document.getElementById('rejectBtn').classList.add('selected');
+            }
+        }
+
+        function setPrincipalDecision(decision) {
+            if (!checkStageAccess(3) && currentUser.role !== 'admin') {
+                alert('You do not have permission to make principal decisions.');
+                return;
+            }
+            
+            principalDecision = decision;
+            document.getElementById('principalApproveBtn').classList.remove('selected');
+            document.getElementById('principalRejectBtn').classList.remove('selected');
+            
+            if (decision === 'approved') {
+                document.getElementById('principalApproveBtn').classList.add('selected');
+            } else {
+                document.getElementById('principalRejectBtn').classList.add('selected');
+            }
+        }
+
+        function populateStage2() {
+            const summary = document.getElementById('tripSummary');
+            const formatDate = (dateStr) => {
+                return dateStr ? new Date(dateStr).toLocaleString() : 'N/A';
+            };
+            
+            summary.innerHTML = `
+                <strong>Trip Location:</strong> ${tripData.trip?.location || 'N/A'}<br>
+                <strong>Trip Type:</strong> ${tripData.trip?.type || 'N/A'}<br>
+                <strong>Departure:</strong> ${formatDate(tripData.trip?.departDate)}<br>
+                <strong>Return:</strong> ${formatDate(tripData.trip?.returnDate)}<br>
+                <strong>Coordinator:</strong> ${tripData.coordinator?.name || 'N/A'}<br>
+                <strong>Students:</strong> ${tripData.participants?.students || 'N/A'} students, ${tripData.participants?.adults || 'N/A'} adults<br>
+                <strong>Transportation:</strong> ${tripData.transportation?.join(', ') || 'N/A'}<br>
+                <strong>Total Cost:</strong> ₩${tripData.budget?.total?.toLocaleString() || '0'}<br>
+                <strong>Educational Purpose:</strong> ${tripData.purpose || 'N/A'}
+            `;
+        }
+
+        function populateStage3() {
+            // Populate full trip summary
+            populateStage2();
+            document.getElementById('fullTripSummary').innerHTML = document.getElementById('tripSummary').innerHTML;
+            
+            // Add budget breakdown to stage 3
+            const fullSummary = document.getElementById('fullTripSummary');
+            fullSummary.innerHTML += `
+                <br><br><strong>Budget Breakdown:</strong><br>
+                • Transportation: ₩${tripData.budget?.transportation?.toLocaleString() || '0'}<br>
+                • Food/Meals: ₩${tripData.budget?.food?.toLocaleString() || '0'}<br>
+                • Accommodation: ₩${tripData.budget?.accommodation?.toLocaleString() || '0'}<br>
+                • Entrance Fees: ₩${tripData.budget?.entrance?.toLocaleString() || '0'}<br>
+                • Other Costs: ₩${tripData.budget?.other?.toLocaleString() || '0'}<br>
+                <strong>Participating Staff:</strong> ${tripData.staff?.join(', ') || 'N/A'}
+            `;
+            
+            const headSummary = document.getElementById('headDecisionSummary');
+            headSummary.innerHTML = `
+                <strong>Head Teacher Decision:</strong> ${headDecision === 'approved' ? '✅ Approved' : '❌ Rejected'}<br>
+                <strong>Comments:</strong> ${document.getElementById('headComments')?.value || 'No comments provided'}<br>
+                <strong>Reviewed by:</strong> ${document.getElementById('headName')?.value || 'N/A'}<br>
+                <strong>Review Date:</strong> ${new Date().toLocaleString()}
+            `;
+        }
+
+        function populateStage4() {
+            const timeline = document.getElementById('approvalTimeline');
+            const now = new Date().toLocaleString();
+            timeline.innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div>✅ <strong>Stage 1:</strong> Trip request submitted by ${tripData.coordinator?.name}</div>
+                    <div>✅ <strong>Stage 2:</strong> ${headDecision === 'approved' ? 'Approved' : 'Rejected'} by ${selectedHeadTeacher}</div>
+                    <div>✅ <strong>Stage 3:</strong> ${principalDecision === 'approved' ? 'Final approval' : 'Rejected'} by Principal</div>
+                    <div>🎉 <strong>Stage 4:</strong> Processing completed - ${now}</div>
+                </div>
+            `;
+            
+            // Start the notification process
+            if (principalDecision === 'approved') {
+                setTimeout(() => {
+                    sendNotifications();
+                }, 2000);
+            }
+        }
+
+// ADD THIS TO YOUR HTML FILE - Replace your existing sendNotifications function
+
+async function sendNotifications() {
+    const statusDiv = document.getElementById('notificationStatus');
+    notificationAttempts++;
+    
+    try {
+        statusDiv.innerHTML = `
+            <div class="notification-status">
+                <div class="loading"></div>
+                <span style="margin-left: 10px;">Preparing data and sending... (Attempt ${notificationAttempts}/${maxNotificationAttempts})</span>
+            </div>
+        `;
+        
+        // 🆕 DEBUG: Let's see exactly what we're sending
+        const notificationData = {
+            action: 'sendNotifications',
+            tripData: {
+                ...tripData,
+                headComments: document.getElementById('headComments')?.value || '',
+                headTeacherName: document.getElementById('headName')?.value || '',
+                principalComments: document.getElementById('principalComments')?.value || '',
+                principalName: 'Lewis Eckersley',
+                approvalDate: new Date().toISOString(),
+                headDecision: headDecision,
+                principalDecision: principalDecision,
+                submissionId: `TRIP_${Date.now()}`,
+                currentUser: currentUser,
+                systemVersion: '3.1',
+                timestamp: new Date().toISOString(),
+                notificationAttempt: notificationAttempts
+            }
+        };
+
+        // 🆕 DEBUG: Show what we're about to send
+        console.log('📤 SENDING THIS DATA TO GOOGLE APPS SCRIPT:');
+        console.log('Full notification data:', JSON.stringify(notificationData, null, 2));
+        
+        // 🆕 DEBUG: Check critical fields
+        console.log('🔍 CRITICAL FIELD CHECK:');
+        console.log('- coordinator exists:', !!notificationData.tripData.coordinator);
+        console.log('- coordinator.email:', notificationData.tripData.coordinator?.email);
+        console.log('- coordinator.name:', notificationData.tripData.coordinator?.name);
+        console.log('- trip.location:', notificationData.tripData.trip?.location);
+        console.log('- action:', notificationData.action);
+        
+        // 🆕 DEBUG: Show in the UI what we're sending
+        statusDiv.innerHTML = `
+            <div class="notification-status">
+                <div class="loading"></div>
+                <span style="margin-left: 10px;">Sending to Google Apps Script...</span>
+                <div style="margin-top: 10px; font-size: 12px; background: #f0f0f0; padding: 10px; border-radius: 5px; max-height: 200px; overflow-y: auto;">
+                    <strong>Debug - Data being sent:</strong><br>
+                    Action: ${notificationData.action}<br>
+                    Coordinator Email: ${notificationData.tripData.coordinator?.email || 'MISSING'}<br>
+                    Trip Location: ${notificationData.tripData.trip?.location || 'MISSING'}<br>
+                    <details>
+                        <summary>Full Data (click to expand)</summary>
+                        <pre style="font-size: 10px; white-space: pre-wrap;">${JSON.stringify(notificationData, null, 2)}</pre>
+                    </details>
+                </div>
+            </div>
+        `;
+
+        // Create timeout promise
+        const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Request timeout after 30 seconds')), 30000);
+        });
+
+        // Create fetch promise
+        const fetchPromise = fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(notificationData),
+            mode: 'cors'
+        }).then(async (response) => {
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${response.statusText}. Response: ${errorText}`);
+            }
+            return response.json();
+        });
+
+        // Race between fetch and timeout
+        const result = await Promise.race([fetchPromise, timeoutPromise]);
+        
+        console.log('📧 GOOGLE APPS SCRIPT RESPONSE:', result);
+        
+        if (result && result.success) {
+            statusDiv.innerHTML = `
+                <div class="notification-status">
+                    <strong>✅ Success!</strong><br>
+                    ${result.message || 'Trip approved and notifications sent successfully!'}<br>
+                    <small>Trip logged with ID: ${result.logId || notificationData.tripData.submissionId}</small><br>
+                    <small>Emails sent to: ${result.emailsSent || 'coordinator and relevant parties'}</small><br>
+                    <details style="margin-top: 10px;">
+                        <summary>Response Details</summary>
+                        <pre style="font-size: 10px; background: #f0f0f0; padding: 5px;">${JSON.stringify(result, null, 2)}</pre>
+                    </details>
+                </div>
+            `;
+            // Reset attempts counter on success
+            notificationAttempts = 0;
+        } else {
+            throw new Error(result?.error || result?.message || 'Unknown error occurred');
+        }
+        
+    } catch (error) {
+        console.error('❌ Notification Error (attempt ' + notificationAttempts + '):', error);
+        
+        let errorMessage = 'Unknown error occurred';
+        let canRetry = true;
+        
+        if (error.message.includes('timeout')) {
+            errorMessage = 'Request timed out - please check your internet connection';
+        } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+            errorMessage = 'Network error - please check your internet connection';
+        } else if (error.message.includes('CORS')) {
+            errorMessage = 'Cross-origin request blocked - please check server configuration';
+            canRetry = false;
+        } else if (error.message.includes('HTTP 4')) {
+            errorMessage = 'Client error - please check the request data';
+            canRetry = false;
+        } else if (error.message.includes('HTTP 5')) {
+            errorMessage = 'Server error - please try again later';
+        } else {
+            errorMessage = error.message;
+        }
+        
+        // Show detailed error with all debug info
+        const retrySection = canRetry && notificationAttempts < maxNotificationAttempts ? `
+            <div class="retry-section">
+                <button onclick="retryNotifications()" class="btn-retry">🔄 Retry Notifications (${notificationAttempts}/${maxNotificationAttempts})</button>
+                <button onclick="skipNotifications()" class="btn-retry" style="background: #6c757d;">⏭️ Skip Notifications</button>
+            </div>
+        ` : `
+            <div class="retry-section">
+                <button onclick="skipNotifications()" class="btn-retry" style="background: #6c757d;">⏭️ Continue Without Notifications</button>
+                <button onclick="showManualInstructions()" class="btn-retry" style="background: #17a2b8;">📋 Show Manual Instructions</button>
+            </div>
+        `;
+        
+        statusDiv.innerHTML = `
+            <div class="notification-error">
+                <strong>⚠️ Notification Error:</strong><br>
+                ${errorMessage}<br>
+                <small>Trip has been approved locally but notifications failed.</small><br>
+                <details style="margin-top: 10px;">
+                    <summary>Error Details</summary>
+                    <pre style="font-size: 10px; background: #f0f0f0; padding: 5px; white-space: pre-wrap;">${error.stack || error.message}</pre>
+                </details>
+                ${retrySection}
+            </div>
+        `;
+    }
+}
+
+        // Skip notifications and show manual instructions
+        function skipNotifications() {
+            const statusDiv = document.getElementById('notificationStatus');
+            statusDiv.innerHTML = `
+                <div class="notification-error">
+                    <strong>⚠️ Notifications Skipped</strong><br>
+                    Trip has been approved locally. Please manually notify:<br>
+                    <small>• Coordinator: ${tripData.coordinator?.email}</small><br>
+                    <small>• Admin: jennan.b@atherton.sc.kr</small><br>
+                    <div class="retry-section">
+                        <button onclick="showManualInstructions()" class="btn-retry" style="background: #17a2b8;">📋 Show Manual Instructions</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Show detailed manual instructions
+        function showManualInstructions() {
+            const instructionsWindow = window.open('', '_blank', 'width=600,height=500');
+            const instructionsContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Manual Notification Instructions</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+                        .header { background: #2a5298; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+                        .instruction { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 4px solid #2a5298; }
+                        .email-template { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                        .important { background: #fff3cd; padding: 10px; border-radius: 5px; border-left: 4px solid #ffc107; margin: 10px 0; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>📧 Manual Notification Instructions</h2>
+                        <p>Trip Approval: ${tripData.trip?.location || 'N/A'}</p>
+                    </div>
+                    
+                    <div class="important">
+                        <strong>⚠️ Important:</strong> The automated notification system failed. Please follow these manual steps immediately.
+                    </div>
+                    
+                    <div class="instruction">
+                        <h3>1. Email the Coordinator</h3>
+                        <p><strong>To:</strong> ${tripData.coordinator?.email}</p>
+                        <p><strong>Subject:</strong> Trip Approved - ${tripData.trip?.location} - Action Required</p>
+                        <div class="email-template">
+                            <p>Dear ${tripData.coordinator?.name},</p>
+                            <p>Your trip request has been <strong>APPROVED</strong>:</p>
+                            <ul>
+                                <li><strong>Destination:</strong> ${tripData.trip?.location}</li>
+                                <li><strong>Date:</strong> ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleDateString() : 'N/A'}</li>
+                                <li><strong>Students:</strong> ${tripData.participants?.students} students</li>
+                                <li><strong>Total Cost:</strong> ₩${tripData.budget?.total?.toLocaleString() || '0'}</li>
+                            </ul>
+                            <p><strong>Next Steps:</strong></p>
+                            <ol>
+                                <li>Print the official approval document</li>
+                                <li>Submit to Admin (jennan.b@atherton.sc.kr)</li>
+                                <li>Coordinate with transportation team</li>
+                                <li>Prepare student permission forms</li>
+                            </ol>
+                            <p><strong>Remember:</strong> Any changes must be communicated at least one week before the trip.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction">
+                        <h3>2. Email the Admin Team</h3>
+                        <p><strong>To:</strong> jennan.b@atherton.sc.kr</p>
+                        <p><strong>Subject:</strong> New Trip Approval - Admin Processing Required</p>
+                        <div class="email-template">
+                            <p>Dear Admin Team,</p>
+                            <p>A new trip has been approved and requires processing:</p>
+                            <ul>
+                                <li><strong>Coordinator:</strong> ${tripData.coordinator?.name} (${tripData.coordinator?.email})</li>
+                                <li><strong>Trip:</strong> ${tripData.trip?.location}</li>
+                                <li><strong>Date:</strong> ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleDateString() : 'N/A'}</li>
+                                <li><strong>Transportation:</strong> ${tripData.transportation?.join(', ') || 'N/A'}</li>
+                                <li><strong>Approval ID:</strong> TRIP_${Date.now()}</li>
+                            </ul>
+                            <p>Please process according to standard procedures.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction">
+                        <h3>3. Transportation Coordination</h3>
+                        <p>Contact the transportation team regarding:</p>
+                        <ul>
+                            <li>Vehicles needed: ${tripData.transportation?.join(', ') || 'N/A'}</li>
+                            <li>Departure time: ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleString() : 'N/A'}</li>
+                            <li>Return time: ${tripData.trip?.returnDate ? new Date(tripData.trip.returnDate).toLocaleString() : 'N/A'}</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button onclick="window.print()" style="background: #2a5298; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">🖨️ Print Instructions</button>
+                        <button onclick="window.close()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-left: 10px;">✖️ Close</button>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            instructionsWindow.document.write(instructionsContent);
+            instructionsWindow.document.close();
+            instructionsWindow.focus();
+        }
+
+        function submitStage2() {
+            if (!checkStageAccess(2) && currentUser.role !== 'admin') {
+                alert('You do not have permission to submit head teacher decisions.');
+                return;
+            }
+            
+            if (!headDecision) {
+                alert('Please select an approval decision.');
+                return;
+            }
+            
+            const headName = document.getElementById('headName').value.trim();
+            if (!headName) {
+                alert('Please enter your name.');
+                return;
+            }
+            
+            // Add loading state
+            const submitBtn = document.getElementById('submitStage2Btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = originalText + '<div class="loading"></div>';
+            
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+                
+                if (headDecision === 'approved') {
+                    alert('Head Teacher approval submitted! Moving to Principal review.');
+                    goToStage(3);
+                } else {
+                    alert('Trip request rejected by Head Teacher. Coordinator will be notified.');
+                    // Here you could send rejection notification
+                }
+            }, 1000);
+        }
+
+        function submitStage3() {
+            if (!checkStageAccess(3) && currentUser.role !== 'admin') {
+                alert('You do not have permission to submit principal decisions.');
+                return;
+            }
+            
+            if (!principalDecision) {
+                alert('Please select a final decision.');
+                return;
+            }
+            
+            // Add loading state
+            const submitBtn = document.getElementById('submitStage3Btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = originalText + '<div class="loading"></div>';
+            
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+                
+                if (principalDecision === 'approved') {
+                    alert('Trip request approved by Principal! Moving to final processing.');
+                    goToStage(4);
+                } else {
+                    alert('Trip request rejected by Principal. All parties will be notified.');
+                }
+            }, 1500);
+        }
+
+        function initializeForm() {
+            // Set up coordinator selection handler
+            const coordinatorSelect = document.getElementById('coordinatorName');
+            coordinatorSelect.addEventListener('change', updateCoordinatorInfo);
+
+            // Set up staff selection handlers
+            const staffOptions = document.querySelectorAll('.staff-option');
+            staffOptions.forEach(option => {
+                option.addEventListener('click', toggleStaffSelection);
+            });
+
+            // Set up transportation selection handlers
+            const transportOptions = document.querySelectorAll('.transport-option');
+            transportOptions.forEach(option => {
+                option.addEventListener('click', toggleTransportSelection);
+            });
+
+            // Set up budget calculation with proper currency input handlers
+            const currencyInputs = document.querySelectorAll('.currency-input');
+            currencyInputs.forEach(input => {
+                input.addEventListener('input', handleCurrencyInput);
+                input.addEventListener('blur', formatCurrencyField);
+                input.addEventListener('focus', unformatCurrencyField);
+            });
+
+            // Initialize first stage
+            goToStage(1);
+        }
+
+        // Currency input handling functions
+        function handleCurrencyInput(event) {
+            let value = event.target.value.replace(/[^\d]/g, '');
+            event.target.value = value;
+            calculateTotalCost();
+        }
+
+        function formatCurrencyField(event) {
+            let value = event.target.value.replace(/[^\d]/g, '');
+            if (value && parseInt(value) > 0) {
+                event.target.value = parseInt(value).toLocaleString();
+            } else {
+                event.target.value = '';
+            }
+        }
+
+        function unformatCurrencyField(event) {
+            let value = event.target.value.replace(/[^\d]/g, '');
+            event.target.value = value;
+        }
+
+        function parseFormattedNumber(value) {
+            if (!value) return 0;
+            return parseInt(value.toString().replace(/[^\d]/g, '')) || 0;
+        }
+
+        function calculateTotalCost() {
+            const transportCost = parseFormattedNumber(document.getElementById('transportationCost').value);
+            const foodCost = parseFormattedNumber(document.getElementById('foodCost').value);
+            const accommodationCost = parseFormattedNumber(document.getElementById('accommodationCost').value);
+            const entranceFees = parseFormattedNumber(document.getElementById('entranceFees').value);
+            const otherCosts = parseFormattedNumber(document.getElementById('otherCostsAmount').value);
+            
+            const totalCost = transportCost + foodCost + accommodationCost + entranceFees + otherCosts;
+            document.getElementById('totalCost').value = totalCost > 0 ? totalCost.toLocaleString() : '';
+        }
+
+        function selectHeadTeacher(type) {
+            document.getElementById('primaryHead').classList.remove('selected');
+            document.getElementById('secondaryHead').classList.remove('selected');
+            
+            if (type === 'primary') {
+                document.getElementById('primaryHead').classList.add('selected');
+                selectedHeadTeacher = 'Primary Head Teacher';
+            } else {
+                document.getElementById('secondaryHead').classList.add('selected');
+                selectedHeadTeacher = 'Secondary Head Teacher';
+            }
+            
+            document.getElementById('selectedHeadTeacher').value = selectedHeadTeacher;
+        }
+
+        function updateCoordinatorInfo() {
+            const select = document.getElementById('coordinatorName');
+            const selectedValue = select.value;
+            
+            if (selectedValue) {
+                const [name, email, phone] = selectedValue.split('|');
+                document.getElementById('coordinatorEmail').value = email;
+                document.getElementById('coordinatorPhone').value = phone;
+            } else {
+                document.getElementById('coordinatorEmail').value = '';
+                document.getElementById('coordinatorPhone').value = '';
+            }
+        }
+
+        function toggleStaffSelection(event) {
+            const staffOption = event.currentTarget;
+            const staffName = staffOption.getAttribute('data-staff');
+            
+            if (staffOption.classList.contains('selected')) {
+                staffOption.classList.remove('selected');
+                selectedStaff = selectedStaff.filter(staff => staff !== staffName);
+            } else {
+                if (selectedStaff.length >= 10) {
+                    alert('Maximum 10 staff members can be selected.');
+                    return;
+                }
+                
+                staffOption.classList.add('selected');
+                selectedStaff.push(staffName);
+            }
+            
+            updateSelectedStaffDisplay();
+        }
+
+        function updateSelectedStaffDisplay() {
+            const container = document.getElementById('selectedStaff');
+            container.innerHTML = '';
+            
+            selectedStaff.forEach(staffName => {
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `
+                    ${staffName} 
+                    <span class="remove" onclick="removeStaff('${staffName}')">&times;</span>
+                `;
+                container.appendChild(tag);
+            });
+        }
+
+        function removeStaff(staffName) {
+            selectedStaff = selectedStaff.filter(staff => staff !== staffName);
+            
+            const staffOption = document.querySelector(`[data-staff="${staffName}"]`);
+            if (staffOption) {
+                staffOption.classList.remove('selected');
+            }
+            
+            updateSelectedStaffDisplay();
+        }
+
+        function toggleTransportSelection(event) {
+            const transportOption = event.currentTarget;
+            const transportName = transportOption.getAttribute('data-transport');
+            
+            if (transportOption.classList.contains('selected')) {
+                transportOption.classList.remove('selected');
+                selectedTransports = selectedTransports.filter(transport => transport !== transportName);
+            } else {
+                if (selectedTransports.length >= 2) {
+                    alert('Maximum 2 transportation options can be selected.');
+                    return;
+                }
+                
+                transportOption.classList.add('selected');
+                selectedTransports.push(transportName);
+            }
+            
+            updateSelectedTransportDisplay();
+            updateTransportHiddenField();
+        }
+
+        function updateSelectedTransportDisplay() {
+            const container = document.getElementById('selectedTransports');
+            container.innerHTML = '';
+            
+            selectedTransports.forEach(transportName => {
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `
+                    ${transportName} 
+                    <span class="remove" onclick="removeTransport('${transportName}')">&times;</span>
+                `;
+                container.appendChild(tag);
+            });
+        }
+
+        function removeTransport(transportName) {
+            selectedTransports = selectedTransports.filter(transport => transport !== transportName);
+            
+            const transportOption = document.querySelector(`[data-transport="${transportName}"]`);
+            if (transportOption) {
+                transportOption.classList.remove('selected');
+            }
+            
+            updateSelectedTransportDisplay();
+            updateTransportHiddenField();
+        }
+
+        function updateTransportHiddenField() {
+            const hiddenField = document.getElementById('selectedTransport');
+            hiddenField.value = selectedTransports.join(', ');
+        }
+
+        function validateForm() {
+            const requiredFields = [
+                'coordinatorName', 'tripType', 'tripLocation', 'departDate', 'returnDate',
+                'participatingGroups', 'participatingStudents', 'participatingAdults',
+                'educationalPurpose', 'specialistCheck', 'tripItinerary'
+            ];
+            
+            for (let fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    alert(`Please fill in the required field: ${field.labels[0]?.textContent.replace(' *', '') || fieldId}`);
+                    field.focus();
+                    return false;
+                }
+            }
+            
+            if (!selectedHeadTeacher) {
+                alert('Please select a Head Teacher for approval.');
+                return false;
+            }
+            
+            if (selectedStaff.length === 0) {
+                alert('Please select at least one participating staff member.');
+                return false;
+            }
+            
+            if (selectedTransports.length === 0) {
+                alert('Please select at least one transportation option.');
+                return false;
+            }
+            
+            const departDate = new Date(document.getElementById('departDate').value);
+            const returnDate = new Date(document.getElementById('returnDate').value);
+            const now = new Date();
+            
+            if (departDate <= now) {
+                alert('Departure date must be in the future.');
+                return false;
+            }
+            
+            if (departDate >= returnDate) {
+                alert('Return date must be after departure date.');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function submitStage1() {
+            if (!validateForm()) {
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitStage1Btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = originalText + '<div class="loading"></div>';
+            
+            // Collect all form data
+            tripData = {
+                coordinator: {
+                    name: document.getElementById('coordinatorName').value.split('|')[0],
+                    email: document.getElementById('coordinatorEmail').value,
+                    phone: document.getElementById('coordinatorPhone').value
+                },
+                headTeacher: selectedHeadTeacher,
+                trip: {
+                    type: document.getElementById('tripType').value,
+                    location: document.getElementById('tripLocation').value,
+                    departDate: document.getElementById('departDate').value,
+                    returnDate: document.getElementById('returnDate').value
+                },
+                participants: {
+                    groups: Array.from(document.getElementById('participatingGroups').selectedOptions).map(option => option.value),
+                    students: parseInt(document.getElementById('participatingStudents').value),
+                    adults: parseInt(document.getElementById('participatingAdults').value)
+                },
+                staff: selectedStaff.slice(),
+                purpose: document.getElementById('educationalPurpose').value,
+                transportation: selectedTransports.slice(),
+                accommodation: document.getElementById('accommodation').value,
+                specialistCheck: document.getElementById('specialistCheck').value,
+                parentHelpers: document.getElementById('parentHelpers').value,
+                itinerary: document.getElementById('tripItinerary').value,
+                preVisit: document.getElementById('preVisit').value,
+                budget: {
+                    mealPlan: document.getElementById('mealPlan').value,
+                    transportation: parseFormattedNumber(document.getElementById('transportationCost').value),
+                    food: parseFormattedNumber(document.getElementById('foodCost').value),
+                    accommodation: parseFormattedNumber(document.getElementById('accommodationCost').value),
+                    entrance: parseFormattedNumber(document.getElementById('entranceFees').value),
+                    other: parseFormattedNumber(document.getElementById('otherCostsAmount').value),
+                    otherDescription: document.getElementById('otherCosts').value,
+                    total: parseFormattedNumber(document.getElementById('totalCost').value)
+                },
+                submissionDate: new Date().toISOString(),
+                submittedBy: currentUser.email
+            };
+            
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+                
+                console.log('Trip Request Submitted:', tripData);
+                
+                alert(`Trip request submitted successfully to ${selectedHeadTeacher}! Moving to Stage 2 - Head Approval.`);
+                goToStage(2);
+            }, 1500);
+        }
+
+        function resetForm() {
+            document.getElementById('tripForm').reset();
+            
+            selectedStaff = [];
+            selectedTransports = [];
+            selectedHeadTeacher = '';
+            headDecision = '';
+            principalDecision = '';
+            notificationAttempts = 0;
+            
+            document.querySelectorAll('.staff-option.selected').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('.transport-option.selected').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('.btn-outline.selected').forEach(el => el.classList.remove('selected'));
+            
+            document.getElementById('selectedStaff').innerHTML = '';
+            document.getElementById('selectedTransports').innerHTML = '';
+            document.getElementById('totalCost').value = '';
+            
+            tripData = {};
+            goToStage(1);
+        }
+
+        function printTripDetails() {
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>AIS Trip Details - ${tripData.trip?.location || 'Trip Request'}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; margin: 20px; color: #333; }
+                        .header { text-align: center; border-bottom: 3px solid #2a5298; padding-bottom: 20px; margin-bottom: 30px; }
+                        .header h1 { color: #2a5298; margin: 0; font-size: 24px; }
+                        .header p { margin: 5px 0; color: #666; }
+                        .section { margin-bottom: 25px; page-break-inside: avoid; }
+                        .section h2 { color: #2a5298; border-bottom: 2px solid #e9ecef; padding-bottom: 5px; margin-bottom: 15px; font-size: 18px; }
+                        .detail-row { display: flex; margin-bottom: 8px; }
+                        .detail-label { font-weight: bold; width: 200px; flex-shrink: 0; }
+                        .detail-value { flex: 1; }
+                        .approval-section { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                        .status-approved { color: #28a745; font-weight: bold; }
+                        .status-rejected { color: #dc3545; font-weight: bold; }
+                        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #666; font-size: 12px; }
+                        @media print { body { margin: 0; } .no-print { display: none; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>AIS Trip Management System</h1>
+                        <p><strong>Official Trip Details & Approval Record</strong></p>
+                        <p>Generated on: ${new Date().toLocaleString()}</p>
+                    </div>
+
+                    <div class="section">
+                        <h2>Trip Information</h2>
+                        <div class="detail-row"><div class="detail-label">Trip Location:</div><div class="detail-value">${tripData.trip?.location || 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Trip Type:</div><div class="detail-value">${tripData.trip?.type || 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Departure:</div><div class="detail-value">${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleString() : 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Return:</div><div class="detail-value">${tripData.trip?.returnDate ? new Date(tripData.trip.returnDate).toLocaleString() : 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Educational Purpose:</div><div class="detail-value">${tripData.purpose || 'N/A'}</div></div>
+                    </div>
+
+                    <div class="section">
+                        <h2>Coordinator Details</h2>
+                        <div class="detail-row"><div class="detail-label">Name:</div><div class="detail-value">${tripData.coordinator?.name || 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Email:</div><div class="detail-value">${tripData.coordinator?.email || 'N/A'}</div></div>
+                        <div class="detail-row"><div class="detail-label">Phone:</div><div class="detail-value">${tripData.coordinator?.phone || 'N/A'}</div></div>
+                    </div>
+
+                    <div class="section">
+                        <h2>Approval Status</h2>
+                        <div class="approval-section">
+                            <h3>Head Teacher Review</h3>
+                            <div class="detail-row"><div class="detail-label">Head Teacher:</div><div class="detail-value">${tripData.headTeacher || 'N/A'}</div></div>
+                            <div class="detail-row"><div class="detail-label">Decision:</div><div class="detail-value ${headDecision === 'approved' ? 'status-approved' : 'status-rejected'}">${headDecision === 'approved' ? 'APPROVED' : 'REJECTED'}</div></div>
+                            <div class="detail-row"><div class="detail-label">Comments:</div><div class="detail-value">${document.getElementById('headComments')?.value || 'No comments provided'}</div></div>
+                        </div>
+                        <div class="approval-section">
+                            <h3>Principal Review</h3>
+                            <div class="detail-row"><div class="detail-label">Principal:</div><div class="detail-value">Lewis Eckersley</div></div>
+                            <div class="detail-row"><div class="detail-label">Final Decision:</div><div class="detail-value ${principalDecision === 'approved' ? 'status-approved' : 'status-rejected'}">${principalDecision === 'approved' ? 'FINAL APPROVAL GRANTED' : 'FINAL REJECTION'}</div></div>
+                            <div class="detail-row"><div class="detail-label">Comments:</div><div class="detail-value">${document.getElementById('principalComments')?.value || 'No comments provided'}</div></div>
+                        </div>
+                    </div>
+
+                    <div class="footer">
+                        <p>This document was generated by the AIS Trip Management System v3.1</p>
+                        <p>Atherton International School • Official Trip Authorization</p>
+                        <p><strong>Important:</strong> Any changes must be communicated at least one week before the trip date</p>
+                    </div>
+
+                    <div class="no-print" style="text-align: center; margin: 20px 0;">
+                        <button onclick="window.print()" style="background: #2a5298; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Print Document</button>
+                        <button onclick="window.close()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-left: 10px;">Close</button>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+
+// Add these JavaScript functions to your HTML file
+// Place them inside the existing <script> tag
+
+// Continue Without Notifications function
+function skipNotifications() {
+    const statusDiv = document.getElementById('notificationStatus');
+    statusDiv.innerHTML = `
+        <div class="notification-error">
+            <strong>⚠️ Notifications Skipped</strong><br>
+            Trip has been approved locally. Please manually notify:<br>
+            <small>• Coordinator: ${tripData.coordinator?.email}</small><br>
+            <small>• Admin: jennan.b@atherton.sc.kr</small><br>
+            <div class="retry-section">
+                <button onclick="showManualInstructions()" class="btn-retry" style="background: #17a2b8;">📋 Show Manual Instructions</button>
+            </div>
+        </div>
+    `;
+}
+
+// Show detailed manual instructions
+function showManualInstructions() {
+    const instructionsWindow = window.open('', '_blank', 'width=600,height=500');
+    const instructionsContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Manual Notification Instructions</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+                .header { background: #2a5298; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+                .instruction { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 4px solid #2a5298; }
+                .email-template { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                .important { background: #fff3cd; padding: 10px; border-radius: 5px; border-left: 4px solid #ffc107; margin: 10px 0; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h2>📧 Manual Notification Instructions</h2>
+                <p>Trip Approval: ${tripData.trip?.location || 'N/A'}</p>
+            </div>
+            
+            <div class="important">
+                <strong>⚠️ Important:</strong> The automated notification system failed. Please follow these manual steps immediately.
+            </div>
+            
+            <div class="instruction">
+                <h3>1. Email the Coordinator</h3>
+                <p><strong>To:</strong> ${tripData.coordinator?.email}</p>
+                <p><strong>Subject:</strong> Trip Approved - ${tripData.trip?.location} - Action Required</p>
+                <div class="email-template">
+                    <p>Dear ${tripData.coordinator?.name},</p>
+                    <p>Your trip request has been <strong>APPROVED</strong>:</p>
+                    <ul>
+                        <li><strong>Destination:</strong> ${tripData.trip?.location}</li>
+                        <li><strong>Date:</strong> ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleDateString() : 'N/A'}</li>
+                        <li><strong>Students:</strong> ${tripData.participants?.students} students</li>
+                        <li><strong>Total Cost:</strong> ₩${tripData.budget?.total?.toLocaleString() || '0'}</li>
+                    </ul>
+                    <p><strong>Next Steps:</strong></p>
+                    <ol>
+                        <li>Print the official approval document</li>
+                        <li>Submit to Admin (jennan.b@atherton.sc.kr)</li>
+                        <li>Coordinate with transportation team</li>
+                        <li>Prepare student permission forms</li>
+                    </ol>
+                    <p><strong>Remember:</strong> Any changes must be communicated at least one week before the trip.</p>
+                </div>
+            </div>
+            
+            <div class="instruction">
+                <h3>2. Email the Admin Team</h3>
+                <p><strong>To:</strong> jennan.b@atherton.sc.kr</p>
+                <p><strong>Subject:</strong> New Trip Approval - Admin Processing Required</p>
+                <div class="email-template">
+                    <p>Dear Admin Team,</p>
+                    <p>A new trip has been approved and requires processing:</p>
+                    <ul>
+                        <li><strong>Coordinator:</strong> ${tripData.coordinator?.name} (${tripData.coordinator?.email})</li>
+                        <li><strong>Trip:</strong> ${tripData.trip?.location}</li>
+                        <li><strong>Date:</strong> ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleDateString() : 'N/A'}</li>
+                        <li><strong>Transportation:</strong> ${tripData.transportation?.join(', ') || 'N/A'}</li>
+                        <li><strong>Approval ID:</strong> TRIP_${Date.now()}</li>
+                    </ul>
+                    <p>Please process according to standard procedures.</p>
+                </div>
+            </div>
+            
+            <div class="instruction">
+                <h3>3. Transportation Coordination</h3>
+                <p>Contact the transportation team regarding:</p>
+                <ul>
+                    <li>Vehicles needed: ${tripData.transportation?.join(', ') || 'N/A'}</li>
+                    <li>Departure time: ${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleString() : 'N/A'}</li>
+                    <li>Return time: ${tripData.trip?.returnDate ? new Date(tripData.trip.returnDate).toLocaleString() : 'N/A'}</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button onclick="window.print()" style="background: #2a5298; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">🖨️ Print Instructions</button>
+                <button onclick="window.close()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-left: 10px;">✖️ Close</button>
+            </div>
+        </body>
+        </html>
+    `;
+    
+    instructionsWindow.document.write(instructionsContent);
+    instructionsWindow.document.close();
+    instructionsWindow.focus();
+}
+
+// Fixed logout function - add this if missing
+function logout() {
+    // Reset user data
+    currentUser = { email: '', role: '' };
+    
+    // Reset form
+    resetForm();
+    
+    // Show login modal
+    document.getElementById('loginOverlay').style.display = 'flex';
+    
+    // Clear login form
+    document.getElementById('userEmail').value = '';
+    document.getElementById('userRole').value = '';
+    
+    // Reset notification attempts
+    notificationAttempts = 0;
+    
+    // Clear any error states
+    const statusDiv = document.getElementById('notificationStatus');
+    if (statusDiv) {
+        statusDiv.innerHTML = '';
+    }
+}
+
+// Enhanced reset form function
+function resetForm() {
+    // Reset the main form
+    const tripForm = document.getElementById('tripForm');
+    if (tripForm) {
+        tripForm.reset();
+    }
+    
+    // Reset all global variables
+    selectedStaff = [];
+    selectedTransports = [];
+    selectedHeadTeacher = '';
+    headDecision = '';
+    principalDecision = '';
+    notificationAttempts = 0;
+    tripData = {};
+    
+    // Clear all selected states
+    document.querySelectorAll('.staff-option.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.transport-option.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.btn-outline.selected').forEach(el => el.classList.remove('selected'));
+    
+    // Clear display containers
+    const selectedStaffContainer = document.getElementById('selectedStaff');
+    if (selectedStaffContainer) selectedStaffContainer.innerHTML = '';
+    
+    const selectedTransportsContainer = document.getElementById('selectedTransports');
+    if (selectedTransportsContainer) selectedTransportsContainer.innerHTML = '';
+    
+    const totalCostField = document.getElementById('totalCost');
+    if (totalCostField) totalCostField.value = '';
+    
+    // Clear notification status
+    const notificationStatus = document.getElementById('notificationStatus');
+    if (notificationStatus) {
+        notificationStatus.innerHTML = '';
+    }
+    
+    // Go back to stage 1
+    goToStage(1);
+    
+    console.log('✅ Form reset completed');
+}
+
+// Enhanced print function with better error handling
+function printTripDetails() {
+    if (!tripData || !tripData.trip) {
+        alert('No trip data available to print. Please complete the approval process first.');
+        return;
+    }
+    
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    
+    const printContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>AIS Trip Details - ${tripData.trip?.location || 'Trip Request'}</title>
+            <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; margin: 20px; color: #333; }
+                .header { text-align: center; border-bottom: 3px solid #2a5298; padding-bottom: 20px; margin-bottom: 30px; }
+                .header h1 { color: #2a5298; margin: 0; font-size: 24px; }
+                .header p { margin: 5px 0; color: #666; }
+                .section { margin-bottom: 25px; page-break-inside: avoid; }
+                .section h2 { color: #2a5298; border-bottom: 2px solid #e9ecef; padding-bottom: 5px; margin-bottom: 15px; font-size: 18px; }
+                .detail-row { display: flex; margin-bottom: 8px; }
+                .detail-label { font-weight: bold; width: 200px; flex-shrink: 0; }
+                .detail-value { flex: 1; }
+                .approval-section { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                .status-approved { color: #28a745; font-weight: bold; }
+                .status-rejected { color: #dc3545; font-weight: bold; }
+                .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #666; font-size: 12px; }
+                @media print { body { margin: 0; } .no-print { display: none; } }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>🎓 AIS Trip Management System</h1>
+                <p><strong>Official Trip Details & Approval Record</strong></p>
+                <p>Generated on: ${new Date().toLocaleString()}</p>
+            </div>
+
+            <div class="section">
+                <h2>Trip Information</h2>
+                <div class="detail-row"><div class="detail-label">Trip Location:</div><div class="detail-value">${tripData.trip?.location || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Trip Type:</div><div class="detail-value">${tripData.trip?.type || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Departure:</div><div class="detail-value">${tripData.trip?.departDate ? new Date(tripData.trip.departDate).toLocaleString() : 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Return:</div><div class="detail-value">${tripData.trip?.returnDate ? new Date(tripData.trip.returnDate).toLocaleString() : 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Educational Purpose:</div><div class="detail-value">${tripData.purpose || 'N/A'}</div></div>
+            </div>
+
+            <div class="section">
+                <h2>Coordinator Details</h2>
+                <div class="detail-row"><div class="detail-label">Name:</div><div class="detail-value">${tripData.coordinator?.name || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Email:</div><div class="detail-value">${tripData.coordinator?.email || 'N/A'}</div></div>
+                <div class="detail-row"><div class="detail-label">Phone:</div><div class="detail-value">${tripData.coordinator?.phone || 'N/A'}</div></div>
+            </div>
+
+            <div class="section">
+                <h2>Approval Status</h2>
+                <div class="approval-section">
+                    <h3>Head Teacher Review</h3>
+                    <div class="detail-row"><div class="detail-label">Head Teacher:</div><div class="detail-value">${tripData.headTeacher || 'N/A'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Decision:</div><div class="detail-value ${headDecision === 'approved' ? 'status-approved' : 'status-rejected'}">${headDecision === 'approved' ? 'APPROVED' : 'REJECTED'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Comments:</div><div class="detail-value">${document.getElementById('headComments')?.value || 'No comments provided'}</div></div>
+                </div>
+                <div class="approval-section">
+                    <h3>Principal Review</h3>
+                    <div class="detail-row"><div class="detail-label">Principal:</div><div class="detail-value">Lewis Eckersley</div></div>
+                    <div class="detail-row"><div class="detail-label">Final Decision:</div><div class="detail-value ${principalDecision === 'approved' ? 'status-approved' : 'status-rejected'}">${principalDecision === 'approved' ? 'FINAL APPROVAL GRANTED' : 'FINAL REJECTION'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Comments:</div><div class="detail-value">${document.getElementById('principalComments')?.value || 'No comments provided'}</div></div>
+                </div>
+            </div>
+
+            <div class="footer">
+                <p>This document was generated by the AIS Trip Management System v3.1</p>
+                <p>Atherton International School • Official Trip Authorization</p>
+                <p><strong>Important:</strong> Any changes must be communicated at least one week before the trip date</p>
+            </div>
+
+            <div class="no-print" style="text-align: center; margin: 20px 0;">
+                <button onclick="window.print()" style="background: #2a5298; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Print Document</button>
+                <button onclick="window.close()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-left: 10px;">Close</button>
+            </div>
+        </body>
+        </html>
+    `;
+    
+    try {
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        printWindow.focus();
+    } catch (error) {
+        console.error('Error creating print window:', error);
+        alert('Unable to open print window. Please check your browser settings and try again.');
+    }
+}
+
+// Add retry notifications function
+async function retryNotifications() {
+    console.log('🔄 Retrying notifications...');
+    if (notificationAttempts < maxNotificationAttempts) {
+        await sendNotifications();
+    } else {
+        skipNotifications();
+    }
+}
+
+// Add enhanced continue without notifications function
+function continueWithoutNotifications() {
+    const statusDiv = document.getElementById('notificationStatus');
+    statusDiv.innerHTML = `
+        <div class="notification-status">
+            <strong>ℹ️ Continuing Without Notifications</strong><br>
+            Trip has been approved locally. You can proceed with manual coordination.<br>
+            <small>Use the "Show Manual Instructions" button above for detailed steps.</small>
+        </div>
+    `;
+    
+    // Enable the print button and other final stage functions
+    const printBtn = document.querySelector('button[onclick="printTripDetails()"]');
+    if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.style.opacity = '1';
+    }
+}
+    </script>
+</body>
+</html>
